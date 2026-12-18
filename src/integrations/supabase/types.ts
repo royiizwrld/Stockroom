@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.18"
+    PostgrestVersion: "17.1"
   }
   public: {
     Tables: {
@@ -24,6 +24,7 @@ export type Database = {
           user_id: string
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           action: string
           actor_name?: string | null
@@ -59,6 +60,7 @@ export type Database = {
           id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           display_name?: string | null
@@ -75,21 +77,22 @@ export type Database = {
       }
       workspace_inventory: {
         Row: {
-          data: Json
+          data: NonNullable<Json>
           updated_at: string
           updated_by: string | null
           version: number
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
-          data?: Json
+          data?: NonNullable<Json>
           updated_at?: string
           updated_by?: string | null
           version?: number
           workspace_id: string
         }
         Update: {
-          data?: Json
+          data?: NonNullable<Json>
           updated_at?: string
           updated_by?: string | null
           version?: number
@@ -114,6 +117,7 @@ export type Database = {
           role: Database["public"]["Enums"]["workspace_role"]
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -149,6 +153,7 @@ export type Database = {
           user_id: string
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           display_name?: string | null
@@ -183,6 +188,7 @@ export type Database = {
           name: string
           owner_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           hide_prices_from_staff?: boolean
@@ -204,7 +210,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      accept_my_invites: { Args: never; Returns: number }
+      accept_my_invites: { Args: Record<PropertyKey, never>; Returns: number }
       create_workspace: {
         Args: { _data?: Json; _name: string }
         Returns: string
