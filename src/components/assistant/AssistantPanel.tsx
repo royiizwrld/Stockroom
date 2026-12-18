@@ -11,6 +11,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { useInventory } from "@/context/InventoryContext";
 import { buildSummary } from "@/lib/inventory";
+import { useAuth } from "@/hooks/useAuth";
+import { DemoUpgradeDialog } from "@/components/auth/DemoUpgradeDialog";
 
 type Msg = { role: "user" | "assistant"; content: string };
 type Action =
@@ -40,6 +42,8 @@ function splitActions(text: string): { body: string; actions: Action[] } {
 }
 
 export function AssistantPanel() {
+  const { demo } = useAuth();
+  const [upgrade, setUpgrade] = useState(false);
   const inv = useInventory();
   const [open, setOpen] = useState(false);
   const [msgs, setMsgs] = useState<Msg[]>([]);
@@ -53,6 +57,7 @@ export function AssistantPanel() {
 
   const send = async (text: string) => {
     if (!text.trim() || busy) return;
+    if (demo) { setUpgrade(true); return; }
     const history: Msg[] = [...msgs, { role: "user", content: text.trim() }];
     setMsgs([...history, { role: "assistant", content: "" }]);
     setInput("");
@@ -233,6 +238,7 @@ export function AssistantPanel() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      <DemoUpgradeDialog open={upgrade} onOpenChange={setUpgrade} action="use the AI assistant" />
     </>
   );
 }

@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 
-export function DemoUpgradeDialog({ open, onOpenChange, action }: { open: boolean; onOpenChange: (v: boolean) => void; action?: string }) {
+export function DemoUpgradeDialog({ open, onOpenChange, action }: { open: boolean; onOpenChange: (v: boolean) => void; action?: string | undefined }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>

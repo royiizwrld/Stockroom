@@ -17,6 +17,7 @@ import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
+import { DemoTeam } from "@/components/auth/DemoTeam";
 
 export const Route = createFileRoute("/_authenticated/team")({
   head: () => ({
@@ -36,6 +37,11 @@ type Activity = { id: string; actor_name: string | null; action: string; details
 const ASSIGNABLE = ROLES.filter((r) => r !== "owner");
 
 function TeamPage() {
+  const { demo } = useAuth();
+  return demo ? <DemoTeam /> : <FullTeamPage />;
+}
+
+function FullTeamPage() {
   const { user, signOut } = useAuth();
   const { current, workspaces, switchTo, reload, createWorkspace } = useWorkspace();
   const manage = canManageTeam(current?.role);

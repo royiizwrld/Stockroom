@@ -13,6 +13,7 @@ import { formatMoney, getStatus, itemValue } from "@/lib/inventory";
 import { suggestedReorder } from "@/lib/asset-planning";
 import { ReorderButton } from "@/components/inventory/PlanningActions";
 import { WarrantyAlerts } from "@/components/inventory/WarrantyAlerts";
+import { DemoExamples } from "@/components/inventory/DemoExamples";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({
@@ -116,6 +117,7 @@ function Dashboard() {
         </Card>
       </div>
       <WarrantyAlerts items={items} />
+      <DemoExamples />
     </>
   );
 }

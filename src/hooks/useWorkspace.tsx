@@ -4,6 +4,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { makeSeed } from "@/lib/seed";
 import { setPricesHidden } from "@/lib/currency";
 import { pricesHiddenFor, type WorkspaceRole } from "@/lib/workspace-roles";
+import { DEMO_WORKSPACE_ID } from "@/lib/demo";
 
 export interface Workspace { id: string; name: string; owner_id: string; hide_prices_from_staff: boolean; role: WorkspaceRole }
 interface Ctx {
@@ -29,7 +30,7 @@ function legacyLocalData() {
 }
 
 export function WorkspaceProvider({ children }: { children: ReactNode }) {
-  const { user } = useAuth();
+  const { user, demo } = useAuth();
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [currentId, setCurrentId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -37,6 +38,10 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const creating = useRef<string | null>(null);
 
   const reload = useCallback(async () => {
+    if (demo) {
+      setWorkspaces([{ id: DEMO_WORKSPACE_ID, name: "Sample workspace", owner_id: "", hide_prices_from_staff: false, role: "owner" }]);
+      setCurrentId(DEMO_WORKSPACE_ID); setLoading(false); setError(null); return;
+    }
     if (!user) { setWorkspaces([]); setCurrentId(null); setLoading(false); return; }
     setError(null);
     await supabase.rpc("accept_my_invites");
@@ -58,21 +63,22 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     const stored = localStorage.getItem(CURRENT_KEY);
     setCurrentId((prev) => [prev, stored].find((id) => id && list.some((w) => w.id === id)) ?? list[0]?.id ?? null);
     setLoading(false);
-  }, [user]);
+  }, [user, demo]);
 
   useEffect(() => { setLoading(true); void reload(); }, [reload]);
 
   const current = workspaces.find((w) => w.id === currentId) ?? null;
   useEffect(() => { setPricesHidden(pricesHiddenFor(current?.role, current?.hide_prices_from_staff ?? false)); }, [current]);
 
-  const switchTo = useCallback((id: string) => { localStorage.setItem(CURRENT_KEY, id); setCurrentId(id); }, []);
+  const switchTo = useCallback((id: string) => { if (demo) return; localStorage.setItem(CURRENT_KEY, id); setCurrentId(id); }, [demo]);
   const createWorkspace = useCallback(async (name: string) => {
+    if (demo) throw new Error("Create an account to manage workspaces.");
     const { data, error: e } = await supabase.rpc("create_workspace", { _name: name, _data: { items: [], movements: [] } });
     if (e) throw e;
     if (data) localStorage.setItem(CURRENT_KEY, data);
     setCurrentId(data);
     await reload();
-  }, [reload]);
+  }, [reload, demo]);
 
   return (
     <WorkspaceContext.Provider value={{ workspaces, current, loading, error, switchTo, reload, createWorkspace }}>

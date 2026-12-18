@@ -17,3 +17,8 @@
 - [x] Part 3: shared workspaces, roles, invites, activity log, hide prices.
 - [x] Part 4: cloud sync of inventory.
 - [x] Part 5: installable PWA.
+
+# Guest demo access
+- [ ] Connect guest entry and isolated inventory.
+- [ ] Add sample orders, currency examples and account-only prompts.
+- [ ] Verify guest flow, isolation, mobile layout and tests.

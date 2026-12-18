@@ -14,7 +14,7 @@ const NEXT_KEY = "stockroom:after-login";
 
 export function AuthForm({ mode, redirect }: { mode: "login" | "signup"; redirect?: string | undefined }) {
   const navigate = useNavigate();
-  const { user, loading } = useAuth();
+  const { user, loading, enterDemo } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
@@ -93,6 +93,10 @@ export function AuthForm({ mode, redirect }: { mode: "login" | "signup"; redirec
           </form>
         </>
       )}
+      <div className="grid gap-2 border-t pt-4">
+        <Button type="button" variant="secondary" disabled={loading || busy} onClick={() => void enterDemo()}>Guest / Demo Access</Button>
+        <p className="text-center text-xs text-muted-foreground">Explore sample inventory without an account. Demo changes stay in this tab only.</p>
+      </div>
       <p className="text-center text-sm text-muted-foreground">
         {mode === "login" ? <>New here? <Link to="/signup" search={{ redirect }} className="text-primary hover:underline">Create an account</Link></> : <>Already have an account? <Link to="/login" search={{ redirect }} className="text-primary hover:underline">Sign in</Link></>}
       </p>

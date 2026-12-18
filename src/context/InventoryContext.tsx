@@ -7,6 +7,7 @@ import type { Json } from "@/integrations/supabase/types";
 import { useAuth } from "@/hooks/useAuth";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import { canEditInventory } from "@/lib/workspace-roles";
+import { DEMO_WORKSPACE_ID, loadDemoState, saveDemoState } from "@/lib/demo";
 
 export type SyncStatus = "loading" | "saving" | "saved" | "offline" | "error";
 
@@ -35,6 +36,7 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   const { current } = useWorkspace();
   const wsId = current?.id ?? null;
+  const demo = wsId === DEMO_WORKSPACE_ID;
   const canEdit = canEditInventory(current?.role);
   const canEditRef = useRef(canEdit);
   canEditRef.current = canEdit;
@@ -49,7 +51,7 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
 
   // Load the workspace's shared inventory from the cloud.
   const pull = useCallback(async (force = false) => {
-    if (!wsId) return;
+    if (!wsId || demo) return;
     const { data, error } = await supabase.from("workspace_inventory").select("data, version").eq("workspace_id", wsId).maybeSingle();
     if (error) { setSyncStatus(navigator.onLine ? "error" : "offline"); return; }
     if (!data || dirtyRef.current) return;
@@ -58,40 +60,44 @@ export function InventoryProvider({ children }: { children: ReactNode }) {
       setState({ ...empty, ...(data.data as object as Partial<InventoryState>) });
     }
     setSyncStatus("saved");
-  }, [wsId]);
+  }, [wsId, demo]);
 
   useEffect(() => {
     if (!wsId) { setReady(false); return; }
     setReady(false); setSyncStatus("loading"); dirtyRef.current = false; versionRef.current = 0;
     loadedWs.current = null;
+    if (demo) {
+      setState(loadDemoState()); loadedWs.current = wsId; setReady(true); setSyncStatus("saved"); return;
+    }
     void pull(true).then(() => { loadedWs.current = wsId; setReady(true); });
     const onFocus = () => void pull();
     window.addEventListener("focus", onFocus);
     window.addEventListener("online", onFocus);
     const t = window.setInterval(() => void pull(), 20000);
     return () => { window.removeEventListener("focus", onFocus); window.removeEventListener("online", onFocus); window.clearInterval(t); };
-  }, [wsId, pull]);
+  }, [wsId, pull, demo]);
 
   // Save local changes to the cloud shortly after they happen.
   useEffect(() => {
     if (!ready || !dirtyRef.current || !wsId || loadedWs.current !== wsId) return;
+    if (demo) { saveDemoState(state); dirtyRef.current = false; setSyncStatus("saved"); return; }
     setSyncStatus("saving");
     const t = window.setTimeout(async () => {
       const next = versionRef.current + 1;
       const { error } = await supabase.from("workspace_inventory")
-        .update({ data: stateRef.current as unknown as Json, version: next, updated_by: user?.id ?? null, updated_at: new Date().toISOString() })
+        .update({ data: stateRef.current as unknown as NonNullable<Json>, version: next, updated_by: user?.id ?? null, updated_at: new Date().toISOString() })
         .eq("workspace_id", wsId);
       if (error) { setSyncStatus(navigator.onLine ? "error" : "offline"); return; }
       versionRef.current = next; dirtyRef.current = false; setSyncStatus("saved");
     }, 700);
     return () => window.clearTimeout(t);
-  }, [state, ready, wsId, user]);
+  }, [state, ready, wsId, user, demo]);
 
   const logActivity = useCallback((action: string, details?: string) => {
-    if (!wsId || !user) return;
+    if (!wsId || !user || demo) return;
     const actor = (user.user_metadata?.["display_name"] as string | undefined) || user.email || "Someone";
     void supabase.from("activity_log").insert({ workspace_id: wsId, user_id: user.id, actor_name: actor, action, details: details ?? null }).then(({ error }) => { if (error) console.warn("Activity log:", error.message); });
-  }, [wsId, user]);
+  }, [wsId, user, demo]);
 
   /** Applies a local change if this member may edit; marks it for cloud save. */
   const edit = useCallback((fn: (s: InventoryState) => InventoryState) => {

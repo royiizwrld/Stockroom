@@ -4,10 +4,15 @@ import { DEFAULT_CATEGORIES, DEFAULT_LOCATIONS, uid } from "./inventory";
 const FLAG = "stockroom:demo";
 const DATA = "stockroom:demo-data";
 export const DEMO_WORKSPACE_ID = "demo-workspace";
+export const DEMO_CONVERSIONS = [
+  { sku: "TEC-HUB-001", name: "USB-C Hub 7-in-1", from: "USD", amount: 25, rate: 129.2 },
+  { sku: "TEC-STD-003", name: "Laptop Stand Aluminium", from: "EUR", amount: 28, rate: 149.3 },
+  { sku: "FUR-CHR-007", name: "Ergonomic Office Chair", from: "GBP", amount: 92, rate: 162.5 },
+] as const;
 
 export const isDemo = () => typeof window !== "undefined" && sessionStorage.getItem(FLAG) === "1";
-export function startDemo() { sessionStorage.setItem(FLAG, "1"); sessionStorage.removeItem(DATA); }
-export function endDemo() { sessionStorage.removeItem(FLAG); sessionStorage.removeItem(DATA); }
+export function startDemo() { endDemo(); sessionStorage.setItem(FLAG, "1"); }
+export function endDemo() { sessionStorage.removeItem(FLAG); sessionStorage.removeItem(DATA); sessionStorage.removeItem("stockroom:demo-currency"); sessionStorage.removeItem("stockroom:supplier"); sessionStorage.removeItem("stockroom:po-counter"); }
 
 export function loadDemoState(): InventoryState {
   try { const raw = sessionStorage.getItem(DATA); if (raw) return JSON.parse(raw); } catch { /* ignore */ }
@@ -18,11 +23,11 @@ export function saveDemoState(s: InventoryState) { sessionStorage.setItem(DATA, 
 /** Isolated guest workspace: lives only in this browser tab, never touches the cloud. */
 export function makeDemoState(now = Date.now()): InventoryState {
   const d = (n: number) => new Date(now - n * 86400000).toISOString();
-  const fx = (amt: number, cur: string, rate: number) => `Bought at ${cur} ${amt.toFixed(2)}, converted at 1 ${cur} = ${rate} (sample rate).`;
+  const fx = (amt: number, cur: string, rate: number) => `Bought at ${cur} ${amt.toFixed(2)}, converted at 1 ${cur} = KES ${rate} (sample rate, not a live quote).`;
   const raw: Array<Partial<Item> & Pick<Item, "name" | "sku" | "category" | "quantity" | "unitPrice" | "location" | "reorderLevel">> = [
     { name: "USB-C Hub 7-in-1", sku: "TEC-HUB-001", category: "Tech Accessories", quantity: 3, unitPrice: 3230, location: "Shelf A1", reorderLevel: 8, barcode: "6971234500011", notes: fx(25, "USD", 129.2) },
-    { name: "Wireless Mouse", sku: "TEC-MOU-002", category: "Tech Accessories", quantity: 18, unitPrice: 1550, location: "Shelf A1", reorderLevel: 6, notes: fx(12, "USD", 129.2) },
-    { name: "Laptop Stand Aluminium", sku: "TEC-STD-003", category: "Tech Accessories", quantity: 0, unitPrice: 4180, location: "Shelf A2", reorderLevel: 3, notes: fx(28, "EUR", 149.3) },
+    { name: "Wireless Mouse", sku: "TEC-MOU-002", category: "Tech Accessories", quantity: 18, unitPrice: 1550.4, location: "Shelf A1", reorderLevel: 6, notes: fx(12, "USD", 129.2) },
+    { name: "Laptop Stand Aluminium", sku: "TEC-STD-003", category: "Tech Accessories", quantity: 0, unitPrice: 4180.4, location: "Shelf A2", reorderLevel: 3, notes: fx(28, "EUR", 149.3) },
     { name: "A4 Paper Ream", sku: "OFF-A4-004", category: "Office Supplies", quantity: 4, unitPrice: 650, location: "Store Room", reorderLevel: 12 },
     { name: "Sticky Notes (pack)", sku: "OFF-STK-005", category: "Office Supplies", quantity: 60, unitPrice: 180, location: "Store Room", reorderLevel: 15 },
     { name: "Ballpoint Pens (box)", sku: "OFF-PEN-006", category: "Office Supplies", quantity: 2, unitPrice: 250, location: "Store Room", reorderLevel: 5 },

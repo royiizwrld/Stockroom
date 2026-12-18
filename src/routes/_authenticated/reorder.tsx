@@ -14,6 +14,9 @@ import { useInventory } from "@/context/InventoryContext";
 import { orderTotals, reorderLines, type OrderLine } from "@/lib/asset-planning";
 import { formatCurrency, getCurrency } from "@/lib/currency";
 import { purchaseOrderPdf, printPdf, type SupplierInfo } from "@/lib/inventory-documents";
+import { useAuth } from "@/hooks/useAuth";
+import { DemoUpgradeDialog } from "@/components/auth/DemoUpgradeDialog";
+import { DemoExamples } from "@/components/inventory/DemoExamples";
 
 export const Route = createFileRoute("/_authenticated/reorder")({
   head: () => ({
@@ -35,6 +38,9 @@ const blankInfo: SupplierInfo = { company: "", supplier: "", email: "", poNumber
 const poLabel = (n: number) => `PO-${String(n).padStart(4, "0")}`;
 
 function ReorderPage() {
+  const { demo } = useAuth();
+  const [upgrade, setUpgrade] = useState(false);
+  const storage = () => demo ? sessionStorage : localStorage;
   const inv = useInventory();
   const [lines, setLines] = useState<OrderLine[] | null>(null);
   const [info, setInfo] = useState<SupplierInfo>(blankInfo);
@@ -50,8 +56,8 @@ function ReorderPage() {
     if (!inv.ready || lines) return;
     setLines(suggested());
     try {
-      const saved = JSON.parse(localStorage.getItem(SUPPLIER_KEY) ?? "{}");
-      const n = Number(localStorage.getItem(PO_KEY) ?? "1") || 1;
+      const saved = JSON.parse(storage().getItem(SUPPLIER_KEY) ?? (demo ? '{"company":"Sample Shop","supplier":"Sample Supplies","terms":"Net 30"}' : "{}"));
+      const n = Number(storage().getItem(PO_KEY) ?? (demo ? "4" : "1")) || 1;
       setInfo({ ...blankInfo, ...saved, poNumber: poLabel(n), deliveryDate: "", notes: "" });
     } catch { /* keep blank */ }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -64,7 +70,7 @@ function ReorderPage() {
   const available = useMemo(() => inv.items.filter((i) => !rows.some((r) => r.itemId === i.id)), [inv.items, rows]);
   const setInfoField = (k: keyof SupplierInfo, v: string) => setInfo((p) => ({ ...p, [k]: v }));
   const update = (id: string, patch: Partial<OrderLine>) => setLines((ls) => (ls ?? []).map((l) => (l.itemId === id ? { ...l, ...patch } : l)));
-  const saveSupplier = () => { const { company, supplier, email, terms } = info; localStorage.setItem(SUPPLIER_KEY, JSON.stringify({ company, supplier, email, terms })); };
+  const saveSupplier = () => { const { company, supplier, email, terms } = info; storage().setItem(SUPPLIER_KEY, JSON.stringify({ company, supplier, email, terms })); };
   const valid = rows.filter((l) => l.qty > 0);
 
   const pdf = async (print: boolean) => {
@@ -79,6 +85,7 @@ function ReorderPage() {
   };
 
   const email = () => {
+    if (demo) { setUpgrade(true); return; }
     if (!valid.length) { toast.error("Add at least one item with a quantity"); return; }
     if (!info.email.trim()) { toast.error("Enter the supplier's email first"); return; }
     saveSupplier();
@@ -94,8 +101,8 @@ function ReorderPage() {
 
   const receive = () => {
     for (const l of valid) inv.adjustStock(l.itemId, l.qty, { reason: "Purchase", source: "restock", note: `Received order ${info.poNumber}` });
-    const next = (Number(localStorage.getItem(PO_KEY) ?? "1") || 1) + 1;
-    localStorage.setItem(PO_KEY, String(next));
+    const next = (Number(storage().getItem(PO_KEY) ?? (demo ? "4" : "1")) || 1) + 1;
+    storage().setItem(PO_KEY, String(next));
     toast.success(`Received ${valid.length} item${valid.length === 1 ? "" : "s"} into stock`);
     setConfirmReceive(false);
     setLines(null);
@@ -172,6 +179,8 @@ function ReorderPage() {
           <AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={receive}>Add to stock</AlertDialogAction></AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      <DemoExamples ordersOnly />
+      <DemoUpgradeDialog open={upgrade} onOpenChange={setUpgrade} action="email a supplier" />
     </div>
   );
 }

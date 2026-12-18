@@ -22,13 +22,16 @@ export const getCurrency = () => current;
 export function setCurrency(code: string, persist = true) {
   if (!CURRENCIES.some((c) => c.code === code)) return;
   current = code;
-  if (persist && typeof window !== "undefined") localStorage.setItem(KEY, code);
+  if (persist && typeof window !== "undefined") {
+    if (sessionStorage.getItem("stockroom:demo") === "1") sessionStorage.setItem("stockroom:demo-currency", code);
+    else localStorage.setItem(KEY, code);
+  }
   listeners.forEach((l) => l());
 }
 /** Call from an effect after hydration. */
 export function loadCurrency() {
-  const stored = localStorage.getItem(KEY);
-  if (stored && stored !== current) setCurrency(stored, false);
+  const stored = (sessionStorage.getItem("stockroom:demo") === "1" ? sessionStorage.getItem("stockroom:demo-currency") : localStorage.getItem(KEY)) ?? DEFAULT_CURRENCY;
+  if (stored !== current) setCurrency(stored, false);
 }
 export function subscribeCurrency(l: () => void) {
   listeners.add(l);

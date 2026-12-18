@@ -12,6 +12,8 @@ import { useInventory } from "@/context/InventoryContext";
 import { extractItems } from "@/lib/ai.functions";
 import { DEFAULT_REORDER_LEVEL, findMatch, generateSku } from "@/lib/inventory";
 import type { ItemType } from "@/lib/types";
+import { useAuth } from "@/hooks/useAuth";
+import { DemoUpgradeDialog } from "@/components/auth/DemoUpgradeDialog";
 
 export const Route = createFileRoute("/_authenticated/bulk")({
   head: () => ({
@@ -51,6 +53,8 @@ async function pdfToText(file: File) {
 const readDataUrl = (f: File) => new Promise<string>((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result)); r.onerror = rej; r.readAsDataURL(f); });
 
 function BulkPage() {
+  const { demo } = useAuth();
+  const [upgrade, setUpgrade] = useState(false);
   const inv = useInventory();
   const navigate = useNavigate();
   const extract = useServerFn(extractItems);
@@ -78,6 +82,7 @@ function BulkPage() {
   };
 
   const run = async () => {
+    if (demo) { setUpgrade(true); return; }
     setLoading(true); setError("");
     try {
       const res = await extract({ data: { text, imageDataUrl: image?.url, categories: inv.categories, locations: inv.locations } });
@@ -198,6 +203,7 @@ function BulkPage() {
           </div>
         </Card>
       )}
+      <DemoUpgradeDialog open={upgrade} onOpenChange={setUpgrade} action="use AI bulk entry" />
     </>
   );
 }

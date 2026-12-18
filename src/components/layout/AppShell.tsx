@@ -21,10 +21,10 @@ const NAV = [
 ] as const;
 
 function AccountMenu() {
-  const { user, signOut } = useAuth();
+  const { user, demo, signOut } = useAuth();
   const { current, workspaces, switchTo } = useWorkspace();
-  if (!user) return null;
-  const label = (user.user_metadata?.["display_name"] as string | undefined) || user.email || "Account";
+  if (!user && !demo) return null;
+  const label = demo ? "Guest" : (user?.user_metadata?.["display_name"] as string | undefined) || user?.email || "Account";
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -33,22 +33,23 @@ function AccountMenu() {
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        <DropdownMenuLabel className="max-w-56 truncate font-normal text-muted-foreground">{user.email}</DropdownMenuLabel>
+        <DropdownMenuLabel className="max-w-56 truncate font-normal text-muted-foreground">{demo ? "Guest / Demo Access" : user?.email}</DropdownMenuLabel>
         {current && <DropdownMenuLabel className="max-w-56 truncate text-xs">{current.name} · {ROLE_LABEL[current.role]}</DropdownMenuLabel>}
         {workspaces.filter((w) => w.id !== current?.id).map((w) => (
           <DropdownMenuItem key={w.id} onSelect={() => switchTo(w.id)}>Switch to {w.name}</DropdownMenuItem>
         ))}
         <DropdownMenuItem asChild><Link to="/team"><Users className="mr-2 h-4 w-4" />Team & workspace</Link></DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={() => void signOut()}><LogOut className="mr-2 h-4 w-4" />Sign out</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => void signOut()}><LogOut className="mr-2 h-4 w-4" />{demo ? "Exit demo" : "Sign out"}</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );
 }
 
 function SyncBadge() {
+  const { demo } = useAuth();
   const { syncStatus, canEdit } = useInventory();
-  const label = { loading: "Loading…", saving: "Saving…", saved: "Synced", offline: "Offline — changes not saved", error: "Sync problem" }[syncStatus];
+  const label = demo ? "Demo · tab only" : { loading: "Loading…", saving: "Saving…", saved: "Synced", offline: "Offline — changes not saved", error: "Sync problem" }[syncStatus];
   const bad = syncStatus === "offline" || syncStatus === "error";
   return (
     <span className={`hidden items-center gap-1 px-2 text-xs sm:flex ${bad ? "text-destructive" : "text-muted-foreground"}`} title={label}>
@@ -58,11 +59,12 @@ function SyncBadge() {
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
+  const { demo, signOut } = useAuth();
   const [scanOpen, setScanOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const appearance = useAppearance();
   const currency = useCurrency();
-  useEffect(() => { loadCurrency(); }, []);
+  useEffect(() => { loadCurrency(); }, [demo]);
   return (
     <div className="min-h-screen pb-36 md:pb-24">
       <header className="sticky top-0 z-30 border-b bg-background/85 backdrop-blur">
@@ -88,6 +90,12 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </div>
       </header>
+      {demo && <aside aria-label="Demo workspace" className="border-b bg-accent text-accent-foreground">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm">
+          <div><p className="font-medium">Guest demo · Sample workspace</p><p className="text-xs">Try editing and restocking. Changes stay in this tab and never affect real workspaces.</p></div>
+          <div className="flex gap-2"><Button asChild size="sm"><Link to="/signup">Create account</Link></Button><Button size="sm" variant="ghost" onClick={() => void signOut()}>Exit demo</Button></div>
+        </div>
+      </aside>}
       <main key={`${currency}-${arePricesHidden()}`} className="mx-auto max-w-7xl px-4 py-6">{children}</main>
       <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
         {NAV.map(({ to, short, icon: Icon }) => (
